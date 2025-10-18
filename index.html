@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>GF(2) 선형기저 + 그레이 코드 설명</title>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" />
+<link rel="preconnect" href="https://cdnjs.cloudflare.com" />
+<style>
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", Arial, sans-serif; line-height:1.6; padding: 24px; background:#fff; color:#111; }
+  .container { max-width: 900px; margin: 0 auto; }
+  pre, code { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; }
+  pre { background:#f6f8fa; padding: 14px; border-radius: 8px; overflow:auto; }
+  blockquote { border-left: 4px solid #d0d7de; margin: 1em 0; padding: .5em 1em; color:#555; background:#fafbfc; border-radius:6px; }
+  h1, h2, h3 { line-height:1.25; }
+  hr { border: 0; height: 1px; background: #e5e7eb; margin: 24px 0; }
+</style>
+<!-- marked.js for Markdown parsing -->
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<!-- highlight.js for code highlighting -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script>window.hljs && hljs.highlightAll();</script>
+<!-- MathJax for LaTeX support -->
+<script>
+window.MathJax = {
+  tex: { inlineMath: [['$', '$'], ['\\(', '\\)']] },
+  svg: { fontCache: 'global' }
+};
+</script>
+<script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+</head>
+<body>
+  <div class="container">
+    <div id="content"></div>
+  </div>
+<script>
+  const md = "\n# GF(2) 선형기저 + 그레이 코드로 푸는 버튼 토글 문제\n\n\n> 가능한 상태공간은 입력 값들의 **GF(2) 선형공간**이고, 그 **랭크**를 $r$이라 할 때 서로 다른 상태는 $2^r$개. 이를 **모두 한 번씩만** 방문하려면 최소 $2^r-1$번의 토글이 필요하며, **그레이 코드**의 토글 순서를 그대로 쓰면 된다.\n\n---\n\n## 1) 개념 빠르게 잡기\n\n### 1.1 갈루아 필드 $GF(2)$가 뭔가요?\n\n- 원소가 $\\{0,1\\}$ 두 개뿐인 **체(Field)**.  \n- 덧셈: **XOR**와 같음  \n  - $0\\oplus 0=0,\\;0\\oplus 1=1,\\;1\\oplus 0=1,\\;1\\oplus 1=0$  \n- 곱셈: **AND**와 같음  \n  - $0\\cdot 0=0,\\;0\\cdot 1=0,\\;1\\cdot 0=0,\\;1\\cdot 1=1$\n- 벡터공간 관점: 길이 $B$짜리 비트열(정수)을 벡터로 보며, **선형결합 = 선택한 것들 XOR**.\n\n**선형독립/랭크**  \n- 집합 $\\{A_i\\}$에서 어떤 XOR 조합으로도 $0$을 만들 수 없는 원소들만 뽑으면 **선형기저(basis)**.  \n- 그 개수를 **랭크** $r$이라 함.  \n- 기저로 만들 수 있는 서로 다른 합(=상태) 개수는 정확히 $2^r$개.\n\n---\n\n### 1.2 r차원 하이퍼큐브 $Q_r$\n\n- 기저를 $B_0,\\dots,B_{r-1}$라고 할 때, 모든 상태는\n  $$\n  X = c_0 B_0 \\oplus c_1 B_1 \\oplus \\cdots \\oplus c_{r-1} B_{r-1}, \\quad c_i\\in\\{0,1\\}.\n  $$\n- 즉 **r개의 0/1 스위치**로 좌표화 가능 → 정점이 $2^r$개.  \n- 한 번 토글(버튼 누르기) = 어떤 $B_k$ **하나만** XOR → 좌표의 **한 비트만** 뒤집힘.  \n- 이 **그래프 구조 자체가 $Q_r$**(정점: r비트, 간선: 한 비트 차).\n\n---\n\n### 1.3 그레이 코드(Gray code)\n\n- **연속한 두 원소가 정확히 1비트만 다른** 이진수 나열.  \n- $Q_r$의 정점들을 **간선 한 개씩으로** 이어가며 **모두 한 번씩 방문**하는 순서를 제공한다.\n- 구현 팁:\n  - 단계 $s=1,2,\\dots,2^r-1$마다 **토글할 차원** = `ctz(s)`  \n    (이진수 $s$에서 **최하위 1비트의 위치**, 0-기반)\n  - 예: $1\\to0,\\;2\\to1,\\;3\\to0,\\;4\\to2,\\;5\\to0,\\;6\\to1,\\;7\\to0,\\dots$\n\n---\n\n## 2) 알고리즘 설계\n\n### 2.1 목표\n\n- 가능한 서로 다른 상태(정점) $2^r$개를 **중복 없이 모두** 방문.  \n- 최소 간선 수(=최소 토글 수) = $2^r-1$.\n\n### 2.2 절차 개요\n\n1. **XOR 선형기저 만들기(가우스 소거 in GF(2))**  \n   - 각 값 $x$의 **최상위 1비트**(피벗 비트)를 기준으로 소거한다.  \n   - 해당 피벗 비트 자리에 대표가 없으면 등록(=기저 채택), 있으면 XOR로 소거를 계속.  \n   - 0으로 떨어지면 종속 → 기저 미채택.\n2. **랭크 $r$ 계산**  \n   - 기저에 채택된 개수 = $r$.\n3. **그레이 코드 토글 순서로 출력**  \n   - $K=2^r-1$을 출력.  \n   - $s=1..K$에 대해 `p = ctz(s)` → **차원 p**에 매핑된 버튼 인덱스를 출력.\n\n> **사전순 최소성**  \n> 입력을 **버튼 인덱스 오름차순**으로 처리해 **독립이면 즉시 기저 채택**하면,  \n> 기저의 차원 $0,1,2,\\dots$에 **작은 버튼부터** 매핑된다.  \n> 그 뒤 `ctz` 그레이 토글은 낮은 차원부터 자주 토글하므로, **전체 버튼열이 사전순 최소**가 된다.\n\n---\n\n## 3) 왜 맞는가\n\n1. $\\{A_i\\}$의 GF(2) 랭크가 $r$이면 가능한 상태 수는 **정확히** $2^r$개(벡터공간 크기 성질). \n\n2. 서로 다른 $2^r$개 정점을 **모두 한 번씩** 방문하려면 최소 간선 수는 $2^r-1$.  \n3. 하이퍼큐브 $Q_r$에서 **그레이 코드**는 연속 상태가 1비트만 다른 순서를 제공 → **최소 횟수 달성**.  \n4. 기저를 작은 인덱스부터 채택하면, 토글할 차원을 `ctz` 순서로 정했을 때 **버튼열의 사전순이 최소**가 된다.\n\n---\n\n## 4) 복잡도\n\n- 기저 구축: $O(N\\cdot B)$, 여기서 $B$는 비트폭(보통 $\\le 60$).  \n- 출력: $O(2^r)$ (문제는 $r$이 커서 출력이 폭발하지 않도록 제한되어야 함).\n\n---\n\n## 5) 개인적으로 헷갈린 포인트\n\n- **짝/홀은 전혀 관계 없음.** “홀수면 큰 짝수와 XOR해서 넘긴다” 같은 규칙은 없다.  \n  **오직 피벗 비트(최상위 1비트) 기준**으로 소거/등록한다.\n- “XOR된 결과 하나”가 하이퍼큐브가 아님. **기저가 만드는 전체 상태공간**의 그래프가 하이퍼큐브.\n- `popcount`(1의 개수)가 아니라 **`ctz`**(최하위 1비트 위치)를 쓴다.  \n  우리는 “**어느 차원을 토글할지**” 단 하나의 위치만 필요하기 때문.\n- “중복 제거”는 값 중복이 아니라 **선형 종속 제거**다. 값이 달라도 XOR 조합으로 만들 수 있으면 종속.\n\n---\n\n## 6) $Code$\n\n```cpp\n#include <iostream>\n#include <vector>\n#include <algorithm>\n/*\n\n    GF(2) + RowEchelonForm\n\n    minimunPushing : 2^rank - 1 (rank := independent row rank in GF(2))\n\n    **palindrome**\n\n*/\n\nusing ULL = unsigned long long;\nconstexpr int const B = 60;\n\nclass Cal {\n\n    public:\n\n    Cal(){\n        read(std::cin);   // N 읽기\n        readV(std::cin);  // A 벡터 읽기\n    }\n\n    Cal& read(std::istream&);\n    Cal& readV(std::istream&);\n\n    // [기저 구축] x 를 기저에 추가 시도 (독립이면 등록, 종속이면 false)\n    bool add(ULL x, int idx) {\n        ULL y = x;\n        for(int b = B - 1; b >= 0; --b){\n            if(!((y >> b) & 1ULL)) continue;  // 피벗 후보 비트가 없으면 패스\n            if(!base[b]) {              // 이 비트에 대표가 없다면\n                base[b] = y;            // 대표로 등록 (기저 채택)\n                picked.push_back(idx);  // 이 차원에 '버튼 idx' 매핑\n                return true;\n            }\n            y ^= base[b];               // 대표가 있으면 소거\n        }\n        return false;// non-independent (종속)\n    }\n\n    Cal& build_basis();\n    void solve(std::ostream&);\n\nprivate:\n    int N;\n    std::vector<int> A;   // 입력값 (정수형; ULL 권장)\n    ULL base[B]{0};       // 각 피벗 비트의 대표 벡터\n    std::vector<int> picked; // 기저 채택 순서대로 '버튼 인덱스' 기록 (차원 0..r-1)\n\n    // s의 최하위 1비트 위치(ctz). s>0 가정.\n    const int ctz64(ULL s) {\n        int p = 0;\n        while((s&1ULL) == 0ULL){ ++p; s>>= 1; }\n        return p;\n    }\n\n};\n\ninline Cal& Cal::read(std::istream& is){\n    is >> Cal::N;\n    Cal::A.assign(N, 0);\n    return *this;\n}\ninline Cal& Cal::readV(std::istream& is){\n    for(std::vector<int>::iterator it = Cal::A.begin(); it != Cal::A.end(); it++){\n        is >> *it;\n    } \n    return *this;\n}\ninline Cal& Cal::build_basis() {\n    for(int i = 0; i < this->N; i++)\n        this->add(A[i], i);  // 내부 0-based로 저장 (출력에서 +1)\n    return *this;\n}\ninline void Cal::solve(std::ostream& os){\n    build_basis();\n    int r = (int)picked.size();\n    if(r == 0) { os << 0 << '\\n'; return; };\n\n    ULL K = (1ULL << r) - 1ULL; // 최소 토글 수\n\n    os << K << '\\n';\n\n    for(ULL s = 1; s <= K; s++){\n        int p = Cal::ctz64(s);        // 토글할 차원 (0-based)\n        os << picked[p] + 1 << '\\n';  // 버튼 번호는 1-based로 출력\n    }\n}\nint main(){\n\n    std::cin.tie(0)->sync_with_stdio(0);\n\n    Cal myCal;\n\n    myCal.solve(std::cout);\n\n    return 0;\n}\n```\n\n### 코드가 실제로 하는 일\n\n- `build_basis()` : **입력 순서(버튼 인덱스 오름차순)**대로 `add`를 호출 → **사전순 최소 보장**을 위한 기저 매핑 확정.  \n- `add()` : GF(2) **가우스 소거**. 피벗 비트가 비어 있으면 대표로 등록, 차원에 버튼 인덱스 매핑.  \n- `solve()` : 랭크 $r$로부터 $K=2^r-1$ 계산 → $s=1..K$에서 `p=ctz(s)` **차원 p만 토글** → 그 차원에 매핑된 **버튼 인덱스 출력**.\n\n---\n\n## 7) 예시로 확인: $A=[2,\\,4,\\,5,\\,7]$\n\n- 2=`010_2`, 4=`100_2`, 5=`101_2`, 7=`111_2`  \n\n- 기저 구축(상위 비트 우선 소거):\n\n  - 2(010) 채택 → base[1]=010, picked=[1]\n  - 4(100) 채택 → base[2]=100, picked=[1,2]\n  - 5(101) ⊕ 4(100) = 1(001) 채택 → base[0]=001, picked=[1,2,3]\n  - 7(111) ⊕ 4 = 3(011), 3 ⊕ 2 = 1(001), 1 ⊕ 1 = 0 → 종속\n- 랭크 $r=3$ → 최소 토글 $2^3-1=7$  \n\n- `ctz(1..7) = 0,1,0,2,0,1,0` → 버튼열: `picked[0],picked[1],picked[0],picked[2],picked[0],picked[1],picked[0]`  \n  (출력은 1-based로 `+1` 되어 나감)\n\n**방문 상태(값) 예)**  \n$0 \\to 2 \\to 6 \\to 4 \\to 1 \\to 3 \\to 7 \\to 5$  \n(연속 상태는 항상 1비트만 다름)\n\n---\n\n## 8) 디버깅?\n\n- **타입**: 입력 값이 클 수 있으므로 `std::vector<unsigned long long>` 사용하는게 좋을 것 같다.  \n- **인덱스 일관성**: 내부 0-based / 출력 1-based(지금 코드처럼 `+1`).  \n- **`ctz64` 전제**: $s>0$일 때만 호출(여기선 $s=1..K$라 안전한 듯).  \n- **비트폭 `B`**: 입력 최대 비트 길이에 맞춰 60~63으로 설정.  \n- **정렬 금지**: 입력 순서가 **버튼 인덱스의 사전순 최소성**을 보장하므로 정렬/맵 중복제거는 쓰지 않는다.  \n- **성능**: $O(N\\cdot B)$ + 출력 $O(2^r)$. 출력이 너무 길어지지 않는 입력만 주어진다고 가정.\n\n---\n\n## 9) 요약\n\n- 문제는 **GF(2) 선형대수 + 하이퍼큐브 그래프 + 그레이 코드**의 결합.  \n- **랭크 $r$**만 알면 **최소 토글 수 $2^r-1$**가 즉시 나오고,  \n- **그레이 코드의 `ctz` 토글 규칙**으로 **사전순 최소 버튼열**을 간단히 생성할 수 있다.  \n- 코드의 `add`는 **가우스 소거**, `ctz64`는 **그레이 토글 차원 선택**, `picked`는 “차원→버튼” 매핑을 담당한다.\n- Ps. 추가로 정답에 나오는 picked 는 펠린드롬의 형식을 띄는 것 같다.\n";
+  marked.setOptions({
+    breaks: true,
+    gfm: true,
+    highlight: function(code, lang) {
+      try { return hljs.highlight(code, {language: lang}).value; }
+      catch (e) { return hljs.highlightAuto(code).value; }
+    }
+  });
+  document.getElementById('content').innerHTML = marked.parse(md);
+  // After rendering, re-run MathJax to typeset formulas
+  if (window.MathJax && window.MathJax.typesetPromise) { MathJax.typesetPromise(); }
+</script>
+</body>
+</html>
